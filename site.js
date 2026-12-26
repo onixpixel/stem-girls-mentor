@@ -56,7 +56,14 @@ try {
   const { boot } = await import("./runtime/index.js");
   const base = new URL("./", import.meta.url).href;
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: base + "runtime/sandbox-worker.js" });
-  status = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo") ? "key" : "ready";
+  // Se revisa cada segundo: la llave puede guardarse o borrarse sin recargar.
+  const check = () => {
+    status = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo") ? "key" : "ready";
+    const text = T[P.lang][status];
+    if ($("#status").textContent !== text) $("#status").textContent = text;
+  };
+  check();
+  setInterval(check, 1000);
 } catch (error) {
   console.error(error);
   status = "fail";
