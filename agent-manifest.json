@@ -1,0 +1,76 @@
+{
+  "brand": "STEM Girls Mentor",
+  "networks": [
+    {
+      "name": "stem_girls_mentor",
+      "front_man": "mentora",
+      "hocon": "./stem_girls_mentor.network.json",
+      "description": "Builds a STEM learning route for girls and young women: free courses, a practice project, opportunities and a weekly plan.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Tengo 14 años, me gusta el espacio y tengo 3 horas a la semana. Arma mi ruta.",
+        "I am 17 and want to study software engineering. Find opportunities.",
+        "Guarda mi ruta en el scrapbook.",
+        "Inscríbeme en un curso."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "stem_girls_mentor",
+    "front_man": "mentora",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#a8326b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "stem_girls_mentor",
+        "front_man": "mentora",
+        "aliases": [
+          "stem_girls_mentor",
+          "mentora"
+        ],
+        "url": "stem_girls_mentor"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalog",
+      "save_route"
+    ]
+  }
+}

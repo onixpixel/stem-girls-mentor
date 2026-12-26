@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "stem_girls_mentor",
+  "front_man": "mentora",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}
