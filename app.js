@@ -13,7 +13,10 @@ export class App {
       // Menores: nunca recursos solo para adultas. El agente debe decir el requisito de edad.
       const fits = (r) => r.minAge <= high && r.maxAge >= low;
       const items = CATALOG.filter((r) => r.type === type && fits(r));
-      return { profile: this.profile, items };
+      // Se informan aparte para que el agente pueda decir por qué no aplican.
+      const notForThisAge = CATALOG.filter((r) => r.type === type && !fits(r))
+        .map((r) => ({ title: r.title, ages: r.ages[this.profile.lang === "en" ? 1 : 0] }));
+      return { profile: this.profile, items, notForThisAge };
     },
     ids() { return CATALOG.map((r) => r.id); },
     saveRoute({ resourceIds, project, weekPlan }) {
