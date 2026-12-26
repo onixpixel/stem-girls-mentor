@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "stem_girls_mentor"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
