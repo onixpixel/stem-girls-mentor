@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "stem_girls_mentor",
+      "front_man": "mentora",
+      "aliases": [
+        "stem_girls_mentor",
+        "mentora"
+      ],
+      "url": "stem_girls_mentor"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
