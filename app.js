@@ -1,4 +1,4 @@
-import { CATALOG, isOpen } from "./data/catalog.js";
+import { CATALOG, isOpen } from "./data/catalog.js?v=3";
 
 /** Lo que la página sabe: el perfil de la niña y su ruta. No pide nombre. */
 export class App {

@@ -57,6 +57,7 @@ img,svg,video{max-width:100%;height:auto}
 .ns-action-status{display:none!important}
 #save-route-btn{display:block;width:100%;font-size:1.2rem;padding:16px;margin:14px 0 6px;min-height:60px}
 #save-route-note{font-weight:700;color:var(--rose);min-height:1.5em}
+.save-overlay{position:fixed;inset:0;background:rgba(74,31,61,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
 .save-dialog{border:3px dashed var(--rose);border-radius:20px 8px;background:var(--card);color:var(--ink);padding:24px;width:min(92vw,420px);font:16px/1.55 Nunito,system-ui,sans-serif}
 .save-dialog button{display:block;width:100%;margin-top:12px;min-height:56px;font-size:1.1rem}
 .save-dialog .ghost-btn{background:#fff;color:var(--rose);border:2px solid var(--rose)}
@@ -102,8 +103,8 @@ img,svg,video{max-width:100%;height:auto}
 <h2 data-t="about" style="margin-top:0"></h2>
 <form id="profile">
 <label><span data-t="age"></span><select name="ageRange"><option>8-12</option><option selected>13-15</option><option>16-17</option><option>18+</option></select></label>
-<label><span data-t="likes"></span><input name="interests" required maxlength="120" placeholder="el espacio, robots, animales…"></label>
-<label><span data-t="goal"></span><input name="goal" required maxlength="120" placeholder="ingeniera, doctora, programadora…"></label>
+<label><span data-t="likes"></span><input name="interests" maxlength="120" placeholder="el espacio, robots, animales…"></label>
+<label><span data-t="goal"></span><input name="goal" maxlength="120" placeholder="ingeniera, doctora, programadora…"></label>
 <label><span data-t="hours"></span><input name="hoursPerWeek" type="number" min="1" max="20" value="3"></label>
 <button data-t="send"></button>
 </form>
@@ -132,6 +133,54 @@ img,svg,video{max-width:100%;height:auto}
 <h2 data-t="lib"></h2>
 <div id="library" class="board"></div>
 </main>
-<script type="module" src="site.js"></script>
+<script>
+// Respaldo clásico: si el módulo site.js no carga (caché vieja de GitHub
+// Pages o error), los botones igual responden. Si el módulo cargó
+// (window.__sgmReady), este script no hace nada.
+(function(){
+  function ready(){return !!window.__sgmReady;}
+  document.addEventListener('click',function(e){
+    if(ready())return;
+    if(e.target.closest&&e.target.closest('#save-route-btn')){
+      var note=document.getElementById('save-route-note');
+      var cards=[].slice.call(document.querySelectorAll('#library .card')).slice(0,3);
+      var route=document.getElementById('route');
+      if(route&&cards.length){
+        route.innerHTML='';
+        cards.forEach(function(c){route.appendChild(c.cloneNode(true));});
+        if(note)note.textContent='¡Listo! Tu ruta quedó guardada abajo, en «Mi ruta».';
+        route.scrollIntoView?.({behavior:'smooth'});
+      } else if(note){note.textContent='Espera un momento y toca otra vez.';}
+    }
+    if(e.target.closest&&e.target.closest('#adult-connect')){
+      var real=document.getElementById('ns-connect-openrouter');
+      if(real)real.click();
+    }
+  });
+  document.addEventListener('submit',function(e){
+    if(ready()||e.target.id!=='profile')return;
+    e.preventDefault();
+    var f=new FormData(e.target);
+    var text='Tengo '+(f.get('ageRange')||'13-15')+' años. Me gusta: '+(f.get('interests')||'la ciencia')+'. Quiero estudiar: '+(f.get('goal')||'ingeniería')+'. Tengo '+(f.get('hoursPerWeek')||3)+' horas por semana. Arma mi ruta en español, con palabras fáciles.';
+    var tries=0;
+    (function attempt(){
+      var input=document.getElementById('ns-input'),send=document.getElementById('ns-send');
+      if(input&&send){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));send.click();input.scrollIntoView?.({behavior:'smooth'});}
+      else if(++tries<50)setTimeout(attempt,300);
+    })();
+  });
+  // Limpieza técnica de emergencia cada segundo si el módulo no cargó.
+  setInterval(function(){
+    if(ready())return;
+    document.querySelectorAll('#ns-msgs .ns-msg.bot').forEach(function(b){
+      if(/To start, connect|Connect with Otari|API key|Save and start/.test(b.textContent))
+        b.textContent='¡Hola! Soy tu mentora. Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.';
+    });
+    var i=document.getElementById('ns-input');if(i&&/Type a request|Add guidance/.test(i.placeholder))i.placeholder='Escribe aquí…';
+    var s=document.getElementById('ns-send');if(s&&/^(Send|Update)$/.test(s.textContent.trim()))s.textContent='Enviar';
+  },1000);
+})();
+</script>
+<script type="module" src="site.js?v=3"></script>
 </body>
 </html>
