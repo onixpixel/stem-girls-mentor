@@ -3,10 +3,10 @@
 // botones sin handler en el celular (prueba real 2026-12-27). Al cambiar
 // cualquier archivo local, subir este número en TODOS los imports y en
 // index.html.
-import { App } from "./app.js?v=4";
-import { CATALOG } from "./data/catalog.js?v=4";
-import { guardReply } from "./guard.js?v=4";
-import { answeredText, installGroqFallback, mountGroqSettings } from "./fallback.js?v=4";
+import { App } from "./app.js?v=5";
+import { CATALOG } from "./data/catalog.js?v=5";
+import { guardReply } from "./guard.js?v=5";
+import { answeredText, installGroqFallback, mountGroqSettings } from "./fallback.js?v=5";
 
 // Avisa al script clásico de index.html que el módulo sí cargó: su respaldo
 // por delegación solo actúa si esto nunca pasa (caché vieja o error).
@@ -26,7 +26,7 @@ const groqUI = mountGroqSettings($("#groq-settings"), { getLang: () => P.lang })
 // El runtime escribe burbujas del SISTEMA en inglés (saludo inicial, guía sin
 // llave, "Connected to OpenRouter. Your new key is saved…", errores 429).
 // Antes un regex amplio (API key|LLM|AI provider…) reemplazaba CUALQUIER
-// burbuja que lo contuviera por el saludo: en el celular de Naomi la burbuja
+// burbuja que lo contuviera por el saludo: en un celular real la burbuja
 // "Connected to OpenRouter…" no coincidía y quedó visible, y cada turno que
 // fallaba (429 del modelo gratis, sin plan B en ese navegador) se convertía
 // en el mismo "¡Hola! Soy tu mentora…" repetido, tapando el error real.
@@ -90,16 +90,31 @@ function scrub() {
   const seenOnce = new Set();
   let userSeen = false;
   let lastSimple = "";
+  let lastUserText = null; // burbuja de la niña anterior sin respuesta entre medio
   for (const bubble of [...document.querySelectorAll("#ns-msgs .ns-msg")]) {
-    if (bubble.classList.contains("user")) { userSeen = true; lastSimple = ""; continue; }
+    if (bubble.classList.contains("ns-turn-status")) continue; // línea transitoria del runtime
+    if (bubble.classList.contains("user")) {
+      userSeen = true; lastSimple = "";
+      // Dos burbujas seguidas idénticas de la niña = doble envío, no dos
+      // pedidos: se quita la segunda. Si entre medio hubo respuesta de la
+      // mentora (aunque sea «cansada»), tocar otra vez sí se muestra.
+      const userText = bubble.textContent.trim();
+      if (userText && userText === lastUserText) { bubble.remove(); continue; }
+      lastUserText = userText;
+      continue;
+    }
     if (!bubble.classList.contains("bot")) continue;
+    lastUserText = null;
     const text = bubble.textContent.trim();
     let kind = systemKind(text);
     if (kind === "greeting" && userSeen) kind = null; // tras hablar, no es saludo: no tocar
     if (!kind) {
-      // Ya es un mensaje simple nuestro: no duplicar saludo/listo/adulta.
-      if ([t.firstMsg, t.readyMsg, t.needAdultMsg].includes(text)) {
-        if (seenOnce.has(text) || lastSimple === text) { bubble.remove(); continue; }
+      // Ya es un mensaje simple nuestro: saludo/listo/adulta una sola vez en
+      // todo el chat; «cansada» solo no se duplica seguida (si la niña toca
+      // otra vez y vuelve a fallar, el nuevo aviso sí se muestra).
+      if ([t.firstMsg, t.readyMsg, t.needAdultMsg, t.tiredMsg].includes(text)) {
+        const onceOnly = text !== t.tiredMsg;
+        if ((onceOnly && seenOnce.has(text)) || lastSimple === text) { bubble.remove(); continue; }
         seenOnce.add(text); lastSimple = text;
       } else lastSimple = "";
       continue;
@@ -109,7 +124,10 @@ function scrub() {
       : kind === "greeting" ? t.firstMsg
       : t.needAdultMsg;
     if ((kind === "ready" || kind === "greeting") && seenOnce.has(simple)) { bubble.remove(); continue; }
-    if (lastSimple === simple && kind !== "tired") { bubble.remove(); continue; }
+    // Seguidos idénticos se quitan también si es «cansada»: dos errores 429
+    // sin un nuevo pedido entre medio son el mismo turno duplicado. Un
+    // reintento real trae primero otra burbuja de la niña y sí se muestra.
+    if (lastSimple === simple) { bubble.remove(); continue; }
     seenOnce.add(simple);
     lastSimple = simple;
     if (bubble.textContent !== simple) bubble.textContent = simple;
@@ -199,9 +217,18 @@ async function saveRouteFlow() {
   }
 }
 
-// Envío real del chat: espera a que el runtime monte el input, escribe con
-// el setter nativo (para que el runtime lo lea), toca Enviar y VERIFICA que
-// el mensaje salió; si no, reintenta con Enter y avisa en simple.
+// Envío real del chat: UN solo disparo y a esperar la evidencia.
+//
+// Causa de la duplicación vista el 2026-12-27 (perfil x2, «cansada» x2):
+// el runtime valida el modelo de forma asíncrona (fetch a /models) ANTES de
+// vaciar la caja y pintar la burbuja de la niña, y no bloquea un segundo
+// envío mientras valida. La versión anterior tocaba Enviar, esperaba 700 ms,
+// no veía evidencia si la validación tardaba más (modelo saturado/red lenta)
+// y disparaba Enter como reintento: dos turnos idénticos, dos burbujas y
+// dos errores 429. Ahora se toca Enviar una sola vez y se espera a que
+// aparezca la burbuja (o el aviso de persona adulta si falta la llave).
+// Nunca se reintenta a ciegas: si no hay evidencia, no se sabe si el turno
+// va en camino, y reenviar es justo lo que duplicaba.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(selector, timeoutMs = 15000) {
   const start = Date.now();
@@ -213,6 +240,9 @@ async function waitFor(selector, timeoutMs = 15000) {
   return null;
 }
 let sending = false;
+let lastRouteText = "";
+let lastRouteAt = 0;
+let pendingScheduledText = "";
 // Si pidió su ruta antes de conectar, al conectar se reenvía sola una vez.
 let pendingRoute = "";
 try { pendingRoute = sessionStorage.getItem("sgm-pending-route") || ""; } catch {}
@@ -223,42 +253,87 @@ function setPendingRoute(text) {
     else sessionStorage.removeItem("sgm-pending-route");
   } catch {}
 }
-async function sendToChat(text) {
-  if (sending) return;
-  sending = true;
+function turnActive() {
+  return document.querySelector(".ns-inputbar")?.dataset.turnActive === "true";
+}
+function countBubbles(selector, match) {
+  return [...document.querySelectorAll(selector)].filter(match).length;
+}
+async function sendToChat(text, { fromPending = false } = {}) {
+  if (sending) return false;
+  // El reenvío pendiente ya viene en camino: un toque manual con el mismo
+  // texto en esa ventana no manda otro turno.
+  if (!fromPending && pendingScheduledText && pendingScheduledText === text) return false;
   const note = $("#save-route-note");
+  // Doble toque mientras la mentora trabaja en el mismo pedido: el runtime
+  // lo tomaría como «steering» y pintaría otra burbuja idéntica.
+  if (text === lastRouteText && Date.now() - lastRouteAt < 30000 && turnActive()) {
+    if (note) note.textContent = T[P.lang].sending;
+    return false;
+  }
+  sending = true;
   try {
     const input = await waitFor("#ns-input");
     const sendBtn = await waitFor("#ns-send");
-    if (!input || !sendBtn) { if (note) note.textContent = T[P.lang].fail; return; }
+    if (!input || !sendBtn) { if (note) note.textContent = T[P.lang].fail; return false; }
+    // Sin llave en ESTE navegador no se toca Enviar: el runtime solo
+    // agregaría el aviso técnico y el pedido queda pendiente para
+    // reenviarse solo, una vez, al conectar.
+    for (let i = 0; i < 15 && status === null; i++) await sleep(200);
+    if (status === "key" || status === "fail") {
+      setPendingRoute(text);
+      if (note) note.textContent = status === "key" ? T[P.lang].notSent : T[P.lang].fail;
+      if (status === "key") {
+        const adult = $("#adult-settings");
+        if (adult) { adult.open = true; adult.scrollIntoView?.({ behavior: "smooth" }); }
+      }
+      return false;
+    }
     if (note) note.textContent = T[P.lang].sending;
+    const userBefore = countBubbles("#ns-msgs .ns-msg.user", (b) => b.textContent.trim() === text);
+    const adultBefore = countBubbles("#ns-msgs .ns-msg.bot",
+      (b) => systemKind(b.textContent) === "adult" || b.textContent.trim() === T[P.lang].needAdultMsg);
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
     if (setter) setter.call(input, text); else input.value = text;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.focus();
-    const sent = () => [...document.querySelectorAll("#ns-msgs .ns-msg.user")]
-      .some((b) => b.textContent.includes(text.slice(0, 40))) || input.value.trim() === "";
-    sendBtn.click();
-    await sleep(700);
-    if (!sent()) {
-      for (const type of ["keydown", "keypress", "keyup"]) {
-        input.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    sendBtn.click(); // único disparo: jamás Enter de reintento
+    // Esperar la evidencia. La validación del modelo puede tardar segundos
+    // con el modelo saturado; la burbuja llega cuando el turno arranca.
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      const userNow = countBubbles("#ns-msgs .ns-msg.user", (b) => b.textContent.trim() === text);
+      if (userNow > userBefore) {
+        lastRouteText = text;
+        lastRouteAt = Date.now();
+        setPendingRoute("");
+        if (note) note.textContent = "";
+        scrub();
+        return true;
       }
-      await sleep(700);
+      const adultNow = countBubbles("#ns-msgs .ns-msg.bot",
+        (b) => systemKind(b.textContent) === "adult" || b.textContent.trim() === T[P.lang].needAdultMsg);
+      if (adultNow > adultBefore) {
+        // El runtime bloqueó el envío por falta de llave/modelo: no salió,
+        // queda pendiente y se avisa en simple.
+        setPendingRoute(text);
+        if (note) note.textContent = T[P.lang].notSent;
+        const adult = $("#adult-settings");
+        if (adult) { adult.open = true; adult.scrollIntoView?.({ behavior: "smooth" }); }
+        scrub();
+        return false;
+      }
+      await sleep(200);
     }
-    if (!sent()) {
-      setPendingRoute(text);
-      // Sin llave en ESTE navegador el runtime bloquea el envío y deja el
-      // texto en la caja: se abre la sección adulta y se avisa en simple.
-      if (note) note.textContent = T[P.lang].notSent;
-      const adult = $("#adult-settings");
-      if (adult) { adult.open = true; adult.scrollIntoView?.({ behavior: "smooth" }); }
-    } else {
-      setPendingRoute("");
-      if (note) note.textContent = "";
-    }
+    // Sin evidencia en 20 s: el turno puede seguir validando. No se
+    // reintenta ni se deja pendiente (eso duplicaría al conectar/recargar);
+    // se recuerda el pedido para frenar un doble toque mientras trabaja.
+    lastRouteText = text;
+    lastRouteAt = Date.now();
+    if (note) note.textContent = T[P.lang].sending;
     scrub();
+    return false;
   } finally {
     sending = false;
   }
@@ -285,6 +360,7 @@ document.addEventListener("click", (event) => {
   }
   if (event.target.closest?.("#lang")) {
     P.lang = P.lang === "es" ? "en" : "es";
+    App.page.persistRoute();
     render();
   }
 });
@@ -325,14 +401,25 @@ function render() {
   const route = App.page.route;
   if (!route) return;
   const note = (title, text) => { const el = document.createElement("article"); el.className = "card"; const h = document.createElement("h3"); h.textContent = title; const p = document.createElement("p"); p.textContent = text; el.append(h, p); return el; };
-  $("#route").replaceChildren(...route.resources.map(card), note(t.project, route.project), note(t.week, route.weekPlan));
+  const notes = [];
+  if (route.project) notes.push(note(t.project, route.project));
+  if (route.weekPlan) notes.push(note(t.week, route.weekPlan));
+  $("#route").replaceChildren(...route.resources.map(card), ...notes);
 }
 
 const form = $("#profile");
 form.addEventListener("input", () => { Object.assign(P, Object.fromEntries(new FormData(form))); render(); });
 document.addEventListener("route-saved", render);
+// Si había ruta guardada en este navegador, app.js ya repuso el perfil:
+// se rellena el formulario con esos valores en vez de pisarlos con los
+// valores por defecto de la página (antes recargar reiniciaba todo).
+for (const [name, value] of Object.entries(P)) {
+  const field = form.elements.namedItem(name);
+  if (field && "value" in field) field.value = value;
+}
 Object.assign(P, Object.fromEntries(new FormData(form)));
 render();
+if (App.page.route) $("#save-route-note").textContent = T[P.lang].saved;
 
 // Las reglas de edad e inscripción se revisan antes de que el chat use el modelo.
 function intercept(event) {
@@ -358,7 +445,7 @@ document.addEventListener("keydown", intercept, true);
 
 (async () => {
 try {
-  const { boot } = await import("./runtime/index.js?v=4");
+  const { boot } = await import("./runtime/index.js?v=5");
   const base = new URL("./", import.meta.url || location.href).href;
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: base + "runtime/sandbox-worker.js" });
   tidyAdultSettings();
@@ -377,10 +464,14 @@ try {
   let wasReady = false;
   const check = () => {
     status = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo") ? "key" : "ready";
-    if (status === "ready" && !wasReady && pendingRoute && !sending) {
+    if (status === "ready" && !wasReady && pendingRoute && !sending && !pendingScheduledText) {
       const text = pendingRoute;
-      setPendingRoute("");
-      setTimeout(() => sendToChat(text), 600);
+      setPendingRoute(""); // se reclama antes de programar: una sola vez
+      pendingScheduledText = text;
+      setTimeout(() => {
+        pendingScheduledText = "";
+        sendToChat(text, { fromPending: true });
+      }, 600);
     }
     wasReady = status === "ready";
     const text = T[P.lang][status];

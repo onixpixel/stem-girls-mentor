@@ -148,6 +148,17 @@ img,svg,video{max-width:100%;height:auto}
       if(route&&cards.length){
         route.innerHTML='';
         cards.forEach(function(c){route.appendChild(c.cloneNode(true));});
+        // Guardar también en este navegador (solo títulos ya mostrados y el
+        // perfil mínimo, sin datos personales) para que al recargar el
+        // módulo reponga «Mi ruta». Si localStorage falla, no pasa nada.
+        try{
+          var f=new FormData(document.getElementById('profile'));
+          localStorage.setItem('sgm-route-v1',JSON.stringify({v:1,resourceIds:[],
+            titles:cards.map(function(c){var h=c.querySelector('h3');return h?h.textContent.trim():'';}).filter(Boolean),
+            project:'',weekPlan:'',
+            profile:{ageRange:f.get('ageRange')||'13-15',interests:String(f.get('interests')||'').slice(0,120),
+              goal:String(f.get('goal')||'').slice(0,120),hoursPerWeek:Number(f.get('hoursPerWeek'))||3,lang:'es'}}));
+        }catch(err){}
         if(note)note.textContent='¡Listo! Tu ruta quedó guardada abajo, en «Mi ruta».';
         route.scrollIntoView?.({behavior:'smooth'});
       } else if(note){note.textContent='Espera un momento y toca otra vez.';}
@@ -157,14 +168,21 @@ img,svg,video{max-width:100%;height:auto}
       if(real)real.click();
     }
   });
+  var classicSentAt=0;
   document.addEventListener('submit',function(e){
     if(ready()||e.target.id!=='profile')return;
     e.preventDefault();
+    // Un solo envío: doble toque no manda dos turnos idénticos.
+    if(Date.now()-classicSentAt<30000)return;
+    classicSentAt=Date.now();
     var f=new FormData(e.target);
     var text='Tengo '+(f.get('ageRange')||'13-15')+' años. Me gusta: '+(f.get('interests')||'la ciencia')+'. Quiero estudiar: '+(f.get('goal')||'ingeniería')+'. Tengo '+(f.get('hoursPerWeek')||3)+' horas por semana. Arma mi ruta en español, con palabras fáciles.';
     var tries=0;
     (function attempt(){
+      if(ready())return; // el módulo cargó: él se encarga, no duplicar
       var input=document.getElementById('ns-input'),send=document.getElementById('ns-send');
+      // Un solo clic y sin reintento con Enter: el runtime valida el
+      // modelo antes de pintar la burbuja, y reintentar duplicaba el turno.
       if(input&&send){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));send.click();input.scrollIntoView?.({behavior:'smooth'});}
       else if(++tries<50)setTimeout(attempt,300);
     })();
@@ -172,14 +190,25 @@ img,svg,video{max-width:100%;height:auto}
   // Limpieza técnica de emergencia cada segundo si el módulo no cargó.
   setInterval(function(){
     if(ready())return;
-    var seenReady=false;
-    document.querySelectorAll('#ns-msgs .ns-msg.bot').forEach(function(b){
+    var seenReady=false,lastBot='',lastUser=null;
+    document.querySelectorAll('#ns-msgs .ns-msg').forEach(function(b){
+      if(b.classList.contains('user')){
+        var u=b.textContent.trim();
+        if(u&&u===lastUser){b.remove();return;}
+        lastUser=u;lastBot='';return;
+      }
+      lastUser=null;
       var x=b.textContent.trim();
       if(/^Connected to (OpenRouter|Otari)\. Your new key is saved/.test(x)){
         if(seenReady){b.remove();return;}
         seenReady=true;b.textContent='¡Listo! Ya podemos hablar.';
       } else if(/^⚠️.*(has reached its limit|receiving too many requests|Provider returned error|HTTP 429|The AI provider)/.test(x)){
         b.textContent='Estoy cansada, espera un minuto y toca otra vez.';
+        if(lastBot===b.textContent){b.remove();return;}
+        lastBot=b.textContent;
+      } else if(x.indexOf('Estoy cansada')===0){
+        if(lastBot===x){b.remove();return;}
+        lastBot=x;
       } else if(/^⚠️?\s*(To start, (connect|add) an AI provider|Your API key is ready\. Select Save and start|This site needs a model name)/.test(x)){
         b.textContent='Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.';
       }
@@ -189,6 +218,6 @@ img,svg,video{max-width:100%;height:auto}
   },1000);
 })();
 </script>
-<script type="module" src="site.js?v=4"></script>
+<script type="module" src="site.js?v=5"></script>
 </body>
 </html>
