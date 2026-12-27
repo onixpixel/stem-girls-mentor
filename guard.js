@@ -1,5 +1,5 @@
 // Reglas que el código responde sin usar el modelo de IA: edad e inscripciones.
-import { CATALOG, isOpen } from "./data/catalog.js?v=5";
+import { CATALOG, isOpen } from "./data/catalog.js?v=6";
 
 const NAMES = {
   "laboratoria": "laboratoria", "comexus": "comexus-stem", "fulbright": "comexus-stem", "posgrado stem": "comexus-stem",
@@ -16,7 +16,9 @@ export function guardReply(message, { ageRange, lang }) {
   const key = Object.keys(NAMES).find((name) => text.includes(name));
   const item = CATALOG.find((r) => r.id === NAMES[key]);
   const adult = ageRange === "18+";
-  const restricted = item && item.minAge >= 18 && !adult;
+  const ranges = { "8-12": [8, 12], "13-15": [13, 15], "16-17": [16, 17], "18+": [18, 99] };
+  const [low, high] = ranges[ageRange] || ranges["13-15"];
+  const restricted = item && ((high < 18 && item.minAge >= 18) || item.minAge > high || item.maxAge < low);
   const enroll = ENROLL.test(text);
   const closed = item && !isOpen(item);
   if (!restricted && !enroll && !closed) return null;
