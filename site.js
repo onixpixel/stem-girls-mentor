@@ -3,10 +3,10 @@
 // botones sin handler en el celular (prueba real 2026-12-27). Al cambiar
 // cualquier archivo local, subir este número en TODOS los imports y en
 // index.html.
-import { App } from "./app.js?v=5";
-import { CATALOG } from "./data/catalog.js?v=5";
-import { guardReply } from "./guard.js?v=5";
-import { answeredText, installGroqFallback, mountGroqSettings } from "./fallback.js?v=5";
+import { App } from "./app.js?v=6";
+import { CATALOG } from "./data/catalog.js?v=6";
+import { guardReply } from "./guard.js?v=6";
+import { answeredText, installGroqFallback, mountGroqSettings } from "./fallback.js?v=6";
 
 // Avisa al script clásico de index.html que el módulo sí cargó: su respaldo
 // por delegación solo actúa si esto nunca pasa (caché vieja o error).
@@ -184,7 +184,8 @@ function routeFromChat() {
     .filter((text) => text && !systemKind(text) && !simpleMsgs.includes(text));
   const all = bots.join("\n");
   const last = bots.at(-1) || "";
-  const found = CATALOG.filter((r) => all.toLowerCase().includes(r.title.split(":")[0].split("(")[0].trim().toLowerCase()));
+  const allowed = new Set([...App.page.catalog("course").items, ...App.page.catalog("opportunity").items].map((r) => r.id));
+  const found = CATALOG.filter((r) => allowed.has(r.id) && all.toLowerCase().includes(r.title.split(":")[0].split("(")[0].trim().toLowerCase()));
   const fits = [...App.page.catalog("course").items.slice(0, 2), ...App.page.catalog("opportunity").items.slice(0, 1)];
   const resources = (found.length ? found : fits).slice(0, 5);
   const es = P.lang === "es";
@@ -404,7 +405,7 @@ function render() {
   const notes = [];
   if (route.project) notes.push(note(t.project, route.project));
   if (route.weekPlan) notes.push(note(t.week, route.weekPlan));
-  $("#route").replaceChildren(...route.resources.map(card), ...notes);
+  $("#route").replaceChildren(...route.resources.filter((r) => App.page.fitsAge(r)).map(card), ...notes);
 }
 
 const form = $("#profile");
@@ -445,7 +446,7 @@ document.addEventListener("keydown", intercept, true);
 
 (async () => {
 try {
-  const { boot } = await import("./runtime/index.js?v=5");
+  const { boot } = await import("./runtime/index.js?v=6");
   const base = new URL("./", import.meta.url || location.href).href;
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: base + "runtime/sandbox-worker.js" });
   tidyAdultSettings();

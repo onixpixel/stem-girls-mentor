@@ -1,4 +1,4 @@
-import { CATALOG, isOpen } from "./data/catalog.js?v=5";
+import { CATALOG, isOpen } from "./data/catalog.js?v=6";
 
 /** Lo que la página sabe: el perfil de la niña y su ruta. No pide nombre. */
 
@@ -34,22 +34,26 @@ export class App {
     route: null,
     ages: { "8-12": [8, 12], "13-15": [13, 15], "16-17": [16, 17], "18+": [18, 99] },
 
-    // Solo devuelve recursos que sirven para TODO el rango de edad.
+    // ¿Sirve para este rango? Debe cruzar con el rango, no estar vencido y,
+    // si el rango es de menores, nunca ser solo para adultas (Laboratoria
+    // 18+, Comexus 21+ jamás salen a menores, ni guardadas ni restauradas).
+    fitsAge(r, ageRange = this.profile.ageRange) {
+      const [low, high] = this.ages[ageRange] || this.ages["13-15"];
+      if (high < 18 && r.minAge >= 18) return false;
+      return r.minAge <= high && r.maxAge >= low;
+    },
     catalog(type) {
-      const [low, high] = this.ages[this.profile.ageRange];
-      // Menores: nunca recursos solo para adultas. El agente debe decir el requisito de edad.
-      const fits = (r) => r.minAge <= high && r.maxAge >= low;
-      const items = CATALOG.filter((r) => r.type === type && fits(r) && isOpen(r));
+      const items = CATALOG.filter((r) => r.type === type && this.fitsAge(r) && isOpen(r));
       return { profile: this.profile, items };
     },
-    ids() { return CATALOG.filter((r) => isOpen(r)).map((r) => r.id); },
+    ids() { return CATALOG.filter((r) => this.fitsAge(r) && isOpen(r)).map((r) => r.id); },
     saveRoute({ resourceIds, project, weekPlan }) {
       // En el orden pedido, sin duplicados y solo recursos abiertos.
       const seen = new Set();
       const resources = [];
       for (const id of resourceIds || []) {
         const resource = CATALOG.find((r) => r.id === id);
-        if (resource && isOpen(resource) && !seen.has(id)) { seen.add(id); resources.push(resource); }
+        if (resource && this.fitsAge(resource) && isOpen(resource) && !seen.has(id)) { seen.add(id); resources.push(resource); }
       }
       this.route = { resources, project: cleanText(project, 1200), weekPlan: cleanText(weekPlan, 1200) };
       this.persistRoute();
@@ -80,21 +84,22 @@ export class App {
       if (!saved || typeof saved !== "object") return null;
       const ids = Array.isArray(saved.resourceIds) ? saved.resourceIds : [];
       const titles = Array.isArray(saved.titles) ? saved.titles : [];
+      const profile = cleanProfile(saved.profile);
       const seen = new Set();
       const resources = [];
       for (const id of ids) {
         const resource = CATALOG.find((r) => r.id === id);
-        if (resource && isOpen(resource) && !seen.has(resource.id)) { seen.add(resource.id); resources.push(resource); }
+        if (resource && this.fitsAge(resource, profile.ageRange) && isOpen(resource) && !seen.has(resource.id)) { seen.add(resource.id); resources.push(resource); }
       }
       // Respaldo clásico de index.html: solo pudo guardar títulos.
       if (!resources.length) {
         for (const title of titles) {
           const resource = CATALOG.find((r) => r.title === title);
-          if (resource && isOpen(resource) && !seen.has(resource.id)) { seen.add(resource.id); resources.push(resource); }
+          if (resource && this.fitsAge(resource, profile.ageRange) && isOpen(resource) && !seen.has(resource.id)) { seen.add(resource.id); resources.push(resource); }
         }
       }
       if (!resources.length) return null;
-      Object.assign(this.profile, cleanProfile(saved.profile));
+      Object.assign(this.profile, profile);
       this.route = {
         resources,
         project: cleanText(saved.project, 1200),

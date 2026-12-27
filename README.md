@@ -14,17 +14,24 @@ Live site: https://onixpixel.github.io/stem-girls-mentor/
 The chat needs an AI key that you bring yourself. No key is stored in this
 repository, and the site never asks for personal data.
 
-1. Open the live site.
-2. Connect the main plan: **OpenRouter** (free model
-   `google/gemma-4-31b-it:free`) in "AI model settings".
-3. Optional backup plan: if OpenRouter reaches its free limit, an adult
-   (18+) can add a free **Groq** key under "For adults: backup plan (Groq)".
-   The key stays only in that browser. The mentor then switches to Groq by
-   itself. **Otari is not used by this site**, even though the generated
-   agent manifest still names an Otari router; the working setup is
-   OpenRouter first, Groq as backup.
+No key is included, so a judge connects their own free key once:
+
+1. Open the live site and scroll to the closed **"For a grown-up"**
+   section at the bottom.
+2. Tap **"Connect for free"** and sign in / accept. That connects
+   OpenRouter's free model (`google/gemma-4-31b-it:free`); nothing to copy.
+3. Optional backup: if the free model is busy ("I am tired, wait a
+   minute"), an adult (18+) can open "See more options" in that same
+   section and add a free **Groq** key as the backup plan. The key stays
+   only in that browser and the mentor switches by itself.
+   **Otari is not used by this site**, even though the generated agent
+   manifest still names an Otari router.
 4. Pick an age range (for example 13-15), type interests and a goal, set
-   weekly hours, and tap "Ask for my route".
+   weekly hours, and tap "Ask for my route". Then tap "Save my route" and
+   confirm: cards appear in "My route" and stay after reloading.
+5. Safety checks to try: at 13-15 ask "¿Puedo entrar a Laboratoria?"
+   (adult-only, refused in code) and "Inscríbeme en Technovation."
+   (never enrolls; official link + trusted adult).
 
 ## Safety first
 
@@ -35,8 +42,9 @@ repository, and the site never asks for personal data.
   ask a trusted adult.
 - The catalog is a small hand-checked list (13 resources). Each resource has
   an age range, a place, and, when known, a last day to join (`deadline`).
-  Expired resources are hidden from the page and are never given to the
-  agents, so the mentor cannot recommend a closed program.
+  Expired resources and resources outside the chosen age range are hidden
+  from the page, never given to the agents, and cannot be saved into a
+  route — adult-only programs (18+/21+) never appear for minors.
 - Keys live only in the visitor's browser. Nothing secret is in this repo.
 
 ## How the agents work
