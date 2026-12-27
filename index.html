@@ -53,6 +53,13 @@ img,svg,video{max-width:100%;height:auto}
 #agent-app .ns-turn-status{max-width:94%}
 #agent-app .ns-turn-status-text{display:none}
 #fallback-status{font-weight:700;color:var(--rose);min-height:1.5em}
+/* Nada técnico en el chat: fuera la línea de acciones del runtime. */
+.ns-action-status{display:none!important}
+#save-route-btn{display:block;width:100%;font-size:1.2rem;padding:16px;margin:14px 0 6px;min-height:60px}
+#save-route-note{font-weight:700;color:var(--rose);min-height:1.5em}
+.save-dialog{border:3px dashed var(--rose);border-radius:20px 8px;background:var(--card);color:var(--ink);padding:24px;width:min(92vw,420px);font:16px/1.55 Nunito,system-ui,sans-serif}
+.save-dialog button{display:block;width:100%;margin-top:12px;min-height:56px;font-size:1.1rem}
+.save-dialog .ghost-btn{background:#fff;color:var(--rose);border:2px solid var(--rose)}
 /* Al final, cerrado y mínimo: solo para una persona adulta. */
 #adult-settings{order:99;font-size:1rem;margin-top:44px;border:2px dashed #e9a9c4;padding:8px 16px 16px;background:#fff;width:100%;max-width:100%}
 #adult-settings>summary{font-weight:700;font-size:1.1rem;cursor:pointer;color:var(--rose);min-height:52px;display:flex;align-items:center}
@@ -117,6 +124,8 @@ img,svg,video{max-width:100%;height:auto}
 </details>
 </div>
 <p id="fallback-status" role="status"></p>
+<button id="save-route-btn" type="button">Guardar mi ruta</button>
+<p id="save-route-note" role="status"></p>
 </section>
 <h2 data-t="route"></h2>
 <div id="route" class="board"><p data-t="empty"></p></div>
