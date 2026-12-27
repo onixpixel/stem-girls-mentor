@@ -172,15 +172,23 @@ img,svg,video{max-width:100%;height:auto}
   // Limpieza técnica de emergencia cada segundo si el módulo no cargó.
   setInterval(function(){
     if(ready())return;
+    var seenReady=false;
     document.querySelectorAll('#ns-msgs .ns-msg.bot').forEach(function(b){
-      if(/To start, connect|Connect with Otari|API key|Save and start/.test(b.textContent))
-        b.textContent='¡Hola! Soy tu mentora. Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.';
+      var x=b.textContent.trim();
+      if(/^Connected to (OpenRouter|Otari)\. Your new key is saved/.test(x)){
+        if(seenReady){b.remove();return;}
+        seenReady=true;b.textContent='¡Listo! Ya podemos hablar.';
+      } else if(/^⚠️.*(has reached its limit|receiving too many requests|Provider returned error|HTTP 429|The AI provider)/.test(x)){
+        b.textContent='Estoy cansada, espera un minuto y toca otra vez.';
+      } else if(/^⚠️?\s*(To start, (connect|add) an AI provider|Your API key is ready\. Select Save and start|This site needs a model name)/.test(x)){
+        b.textContent='Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.';
+      }
     });
     var i=document.getElementById('ns-input');if(i&&/Type a request|Add guidance/.test(i.placeholder))i.placeholder='Escribe aquí…';
     var s=document.getElementById('ns-send');if(s&&/^(Send|Update)$/.test(s.textContent.trim()))s.textContent='Enviar';
   },1000);
 })();
 </script>
-<script type="module" src="site.js?v=3"></script>
+<script type="module" src="site.js?v=4"></script>
 </body>
 </html>
