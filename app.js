@@ -1,4 +1,4 @@
-import { CATALOG } from "./data/catalog.js";
+import { CATALOG, isOpen } from "./data/catalog.js";
 
 /** Lo que la página sabe: el perfil de la niña y su ruta. No pide nombre. */
 export class App {
@@ -12,15 +12,12 @@ export class App {
       const [low, high] = this.ages[this.profile.ageRange];
       // Menores: nunca recursos solo para adultas. El agente debe decir el requisito de edad.
       const fits = (r) => r.minAge <= high && r.maxAge >= low;
-      const items = CATALOG.filter((r) => r.type === type && fits(r));
-      // Se informan aparte para que el agente pueda decir por qué no aplican.
-      const notForThisAge = CATALOG.filter((r) => r.type === type && !fits(r))
-        .map((r) => ({ title: r.title, ages: r.ages[this.profile.lang === "en" ? 1 : 0] }));
-      return { profile: this.profile, items, notForThisAge };
+      const items = CATALOG.filter((r) => r.type === type && fits(r) && isOpen(r));
+      return { profile: this.profile, items };
     },
-    ids() { return CATALOG.map((r) => r.id); },
+    ids() { return CATALOG.filter((r) => isOpen(r)).map((r) => r.id); },
     saveRoute({ resourceIds, project, weekPlan }) {
-      const resources = CATALOG.filter((r) => resourceIds.includes(r.id));
+      const resources = CATALOG.filter((r) => resourceIds.includes(r.id) && isOpen(r));
       this.route = { resources, project, weekPlan };
       globalThis.document?.dispatchEvent(new CustomEvent("route-saved", { detail: this.route }));
       return { ok: true, saved: resources.length };

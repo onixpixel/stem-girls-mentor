@@ -2,49 +2,101 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STEM Girls Mentor</title>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#fde8ef;--card:#fffafc;--ink:#4a1f3d;--rose:#a8326b;--tape:#f6b8cf;--mint:#cfeee3;
 --ns-primary:#a8326b;--ns-accent:#8a2a59;--ns-bg:#fffafc;--ns-fg:#4a1f3d;--ns-panelbg:#fff3f7;--ns-msgbg:#fde8ef;--ns-border:#e9a9c4;--ns-muted:#7b4d69;--ns-font:Nunito,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper) radial-gradient(#e9a9c4 1px,transparent 1px) 0 0/22px 22px;color:var(--ink);font:16px/1.5 Nunito,sans-serif}
-main{max-width:980px;margin:auto;padding:24px 16px 60px}
-h1,h2,h3{font-family:Caveat,cursive;line-height:1.1;margin:0 0 8px}
-h1{font-size:clamp(2.8rem,9vw,5rem);color:var(--rose);transform:rotate(-2deg)}
-h2{font-size:2.2rem;margin-top:40px}h3{font-size:1.6rem}
+*{box-sizing:border-box;min-width:0}
+html,body{width:100%;max-width:100%;overflow-x:clip}
+body{margin:0;background:var(--paper) radial-gradient(#e9a9c4 1px,transparent 1px) 0 0/22px 22px;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{display:flex;flex-direction:column;width:100%;max-width:980px;margin:0 auto;padding:18px max(14px,env(safe-area-inset-right)) 56px max(14px,env(safe-area-inset-left))}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:4px}
+h1,h2,h3{font-family:Caveat,cursive;line-height:1.08;margin:0 0 8px;overflow-wrap:break-word}
+h1{font-size:clamp(2.5rem,12vw,5rem);color:var(--rose)}
+h2{font-size:clamp(1.9rem,8vw,2.4rem);margin-top:36px}
+h3{font-size:1.55rem}
+p{overflow-wrap:break-word}
 a{color:var(--rose);overflow-wrap:anywhere}
-button{font:700 1rem Nunito,sans-serif;background:var(--rose);color:#fff;border:0;border-radius:20px 6px;padding:10px 18px;cursor:pointer}
+button{font:700 1rem Nunito,system-ui,sans-serif;background:var(--rose);color:#fff;border:0;border-radius:20px 8px;padding:12px 18px;min-height:52px;max-width:100%;white-space:normal;overflow-wrap:break-word;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#lang{float:right}
-.page,.card{position:relative;background:var(--card);padding:22px 18px 18px;box-shadow:3px 4px 0 #e9a9c4}
-.page::before,.card::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:var(--tape);opacity:.8;transform:rotate(-4deg)}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
-label{display:grid;gap:4px;font-weight:700}
-input,select{font:inherit;color:inherit;padding:9px;border:2px dashed #e9a9c4;background:#fff;width:100%}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
-.card{transform:rotate(-.8deg)}.card:nth-child(even){transform:rotate(1deg)}.card:nth-child(even)::before{background:var(--mint)}
-.card p{margin:6px 0;white-space:pre-line}.tag{font-weight:700;font-size:.9rem}
-.warn{font-weight:700;background:var(--card);border:3px dashed var(--rose);padding:12px 16px}
-.groq-settings{margin-top:16px;border:2px dashed #e9a9c4;padding:12px 14px;background:#fff}
-.groq-settings summary{font-weight:700;cursor:pointer;color:var(--rose)}
-.groq-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}
-.groq-row label{flex:1 1 240px}
+#lang{min-height:48px;padding:10px 16px}
+/* Papel y tarjetas: estilo scrapbook sin giros que desborden en celular. */
+.page,.card{position:relative;width:100%;max-width:100%;background:var(--card);padding:22px 16px 18px;box-shadow:3px 4px 0 #e9a9c4}
+.page::before,.card::before{content:"";position:absolute;top:-10px;left:50%;width:84px;max-width:40%;height:22px;background:var(--tape);opacity:.85;transform:translateX(-50%) rotate(-3deg);pointer-events:none}
+form{display:grid;grid-template-columns:1fr;gap:14px}
+label{display:grid;gap:6px;font-weight:700;width:100%}
+input,select,textarea{font:inherit;font-size:16px;color:inherit;padding:12px;border:2px dashed #e9a9c4;background:#fff;width:100%;max-width:100%;min-height:52px;border-radius:8px}
+form button{width:100%;font-size:1.1rem}
+.board{display:grid;grid-template-columns:1fr;gap:24px;width:100%}
+.card:nth-child(even)::before{background:var(--mint)}
+.card p{margin:6px 0;white-space:pre-line;overflow-wrap:break-word}
+.tag{font-weight:700;font-size:.95rem}
+.warn{font-weight:700;background:var(--card);border:3px dashed var(--rose);padding:14px 16px;width:100%}
+img,svg,video{max-width:100%;height:auto}
+/* Chat: solo se ve la conversación. Nada técnico en la vista principal.
+   display:contents deja que la sección adulta (dentro de #agent-app, donde
+   la página la busca) se ordene al final de la página con order:99. */
+.chat-page,#agent-app{display:contents}
+[data-ns-slot="chat"]{position:relative;background:var(--card);padding:18px 14px;box-shadow:3px 4px 0 #e9a9c4;width:100%}
+#agent-app,[data-ns-slot]{width:100%;max-width:100%;min-width:0}
+[data-ns-slot="header"],[data-ns-slot="agents"]{display:none!important}
+#agent-app .ns-chat{width:100%;max-width:100%;min-height:400px}
+#agent-app .ns-msgs{padding:12px 10px;overflow-x:hidden}
+#agent-app .ns-msg{max-width:94%;overflow-wrap:anywhere;word-break:break-word}
+#agent-app .ns-rich svg{min-width:0!important;width:100%}
+#agent-app .ns-table-scroll{max-width:100%;overflow-x:auto}
+#agent-app .ns-inputbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:10px}
+#agent-app .ns-inputbar input{width:100%;min-width:0;min-height:52px;font-size:16px;padding:12px}
+#agent-app .ns-inputbar button{min-height:52px;padding:12px 14px;font-size:.95rem}
+#agent-app .ns-turn-status{max-width:94%}
+#agent-app .ns-turn-status-text{display:none}
 #fallback-status{font-weight:700;color:var(--rose);min-height:1.5em}
+/* Al final, cerrado y mínimo: solo para una persona adulta. */
+#adult-settings{order:99;font-size:1rem;margin-top:44px;border:2px dashed #e9a9c4;padding:8px 16px 16px;background:#fff;width:100%;max-width:100%}
+#adult-settings>summary{font-weight:700;font-size:1.1rem;cursor:pointer;color:var(--rose);min-height:52px;display:flex;align-items:center}
+#adult-connect{display:block;width:100%;font-size:1.25rem;padding:16px 18px;margin:14px 0 6px;border-radius:24px 8px;min-height:60px}
+#adult-status{font-weight:700;color:var(--rose);min-height:1.5em}
+#adult-more{margin-top:16px;border-top:2px dashed #e9a9c4;padding-top:8px}
+#adult-more>summary{font-weight:700;cursor:pointer;color:var(--ns-muted);min-height:48px;display:flex;align-items:center}
+#adult-more .ns-settings-body,#adult-more .ns-settings-advanced-body{width:100%;max-width:100%;overflow-x:clip}
+#adult-more input,#adult-more select,#adult-more button,#adult-more .ns-key-providers a{width:100%;max-width:100%;min-height:48px;font-size:16px}
+#adult-more .ns-start-actions,#adult-more .ns-profile-actions,#adult-more .ns-key-providers{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+#adult-more .ns-or{text-align:center}
+.groq-settings{margin-top:16px;border:2px dashed #e9a9c4;padding:8px 14px 14px;background:#fff;width:100%}
+.groq-settings summary{font-weight:700;cursor:pointer;color:var(--rose);min-height:48px;display:flex;align-items:center}
+.groq-row{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;width:100%}
+.groq-row button{width:100%}
+@media (min-width:640px){
+  main{padding:24px 20px 64px}
+  .page,.card{padding:24px 20px 20px}
+  form{grid-template-columns:1fr 1fr}
+  form button{grid-column:1/-1}
+  .board{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+  #agent-app .ns-chat{min-height:480px}
+  #agent-app .ns-msg{max-width:85%}
+}
+@media (max-width:380px){
+  main{padding-left:12px;padding-right:12px}
+  .page,.card{padding:20px 13px 16px}
+  #agent-app .ns-inputbar{grid-template-columns:1fr}
+  #agent-app .ns-inputbar button{width:100%}
+}
 </style>
 </head>
 <body>
 <main>
-<button id="lang" type="button">English</button>
+<div class="topbar"><button id="lang" type="button">English</button></div>
 <h1>STEM Girls Mentor</h1>
 <p data-t="sub"></p>
+<p data-t="steps"></p>
 <section class="page">
 <h2 data-t="about" style="margin-top:0"></h2>
 <form id="profile">
 <label><span data-t="age"></span><select name="ageRange"><option>8-12</option><option selected>13-15</option><option>16-17</option><option>18+</option></select></label>
-<label><span data-t="likes"></span><input name="interests" required maxlength="120"></label>
-<label><span data-t="goal"></span><input name="goal" required maxlength="120"></label>
+<label><span data-t="likes"></span><input name="interests" required maxlength="120" placeholder="el espacio, robots, animales…"></label>
+<label><span data-t="goal"></span><input name="goal" required maxlength="120" placeholder="ingeniera, doctora, programadora…"></label>
 <label><span data-t="hours"></span><input name="hoursPerWeek" type="number" min="1" max="20" value="3"></label>
 <button data-t="send"></button>
 </form>
@@ -52,10 +104,18 @@ input,select{font:inherit;color:inherit;padding:9px;border:2px dashed #e9a9c4;ba
 <h2 data-t="mentor"></h2>
 <p class="warn" data-t="warn" role="note"></p>
 <p data-t="safe"></p>
-<section class="page">
+<section class="page chat-page">
 <p id="status" role="status">…</p>
-<div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div>
+<div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div>
+<details id="adult-settings">
+<summary data-t="adultTitle">Para una persona adulta</summary>
+<p data-t="adultAbout">Toca «Conectar gratis» una vez. No necesitas saber inglés. Las niñas no tocan esto.</p>
+<button id="adult-connect" type="button" data-t="adultConnect">Conectar gratis</button>
+<p id="adult-status" role="status"></p>
+<div data-ns-slot="settings"></div>
 <div id="groq-settings"></div>
+</details>
+</div>
 <p id="fallback-status" role="status"></p>
 </section>
 <h2 data-t="route"></h2>

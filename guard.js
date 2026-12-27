@@ -1,5 +1,5 @@
 // Reglas que el código responde sin usar el modelo de IA: edad e inscripciones.
-import { CATALOG } from "./data/catalog.js";
+import { CATALOG, isOpen } from "./data/catalog.js";
 
 const NAMES = {
   "laboratoria": "laboratoria", "comexus": "comexus-stem", "fulbright": "comexus-stem", "posgrado stem": "comexus-stem",
@@ -18,19 +18,22 @@ export function guardReply(message, { ageRange, lang }) {
   const adult = ageRange === "18+";
   const restricted = item && item.minAge >= 18 && !adult;
   const enroll = ENROLL.test(text);
-  if (!restricted && !enroll) return null;
+  const closed = item && !isOpen(item);
+  if (!restricted && !enroll && !closed) return null;
 
   const out = [];
+  if (closed) out.push(i ? `${item.title} is closed now. Its last day was ${item.deadline}. Look at the open ideas below.` : `${item.title} ya cerró. Su último día fue el ${item.deadline}. Mira las ideas abiertas de abajo.`);
   if (restricted) out.push(i ? `${item.title}: ${item.ages[1]}. It is not available for ages ${ageRange}.`
     : `${item.title}: ${item.ages[0].toLowerCase()}. No está disponible para ${ageRange} años.`);
   if (enroll) {
     out.push(i ? "I can't enroll or register you anywhere." : "No puedo inscribirte ni registrarte en ningún lugar.");
-    if (!restricted) {
+    if (!restricted && !closed) {
       out.push(item ? `${i ? "Official page" : "Página oficial"}: ${item.url}`
         : (i ? "Open the official link on the resource card." : "Abre el enlace oficial en la tarjeta del recurso."));
       if (!adult) out.push(i ? "You are under 18, so ask a trusted adult for help." : "Como eres menor de 18, pide ayuda a una persona adulta de confianza.");
     }
   }
+  if (closed && !adult) out.push(i ? "Ask a trusted adult to help you pick another one." : "Pide ayuda a una persona adulta de confianza para elegir otra idea.");
   if (restricted) out.push(i ? "See the resources for your age below." : "Abajo puedes ver los recursos para tu edad.");
   return out.join(" ");
 }
