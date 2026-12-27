@@ -27,6 +27,11 @@ input,select{font:inherit;color:inherit;padding:9px;border:2px dashed #e9a9c4;ba
 .card{transform:rotate(-.8deg)}.card:nth-child(even){transform:rotate(1deg)}.card:nth-child(even)::before{background:var(--mint)}
 .card p{margin:6px 0;white-space:pre-line}.tag{font-weight:700;font-size:.9rem}
 .warn{font-weight:700;background:var(--card);border:3px dashed var(--rose);padding:12px 16px}
+.groq-settings{margin-top:16px;border:2px dashed #e9a9c4;padding:12px 14px;background:#fff}
+.groq-settings summary{font-weight:700;cursor:pointer;color:var(--rose)}
+.groq-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}
+.groq-row label{flex:1 1 240px}
+#fallback-status{font-weight:700;color:var(--rose);min-height:1.5em}
 </style>
 </head>
 <body>
@@ -50,6 +55,8 @@ input,select{font:inherit;color:inherit;padding:9px;border:2px dashed #e9a9c4;ba
 <section class="page">
 <p id="status" role="status">…</p>
 <div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div>
+<div id="groq-settings"></div>
+<p id="fallback-status" role="status"></p>
 </section>
 <h2 data-t="route"></h2>
 <div id="route" class="board"><p data-t="empty"></p></div>

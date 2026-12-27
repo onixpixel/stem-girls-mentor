@@ -1,6 +1,7 @@
 import { App } from "./app.js";
 import { CATALOG } from "./data/catalog.js";
 import { guardReply } from "./guard.js";
+import { answeredText, installGroqFallback, mountGroqSettings } from "./fallback.js";
 
 const $ = (s) => document.querySelector(s);
 const T = {
@@ -9,6 +10,8 @@ const T = {
 };
 const P = App.page.profile;
 let status = null;
+// Respaldo Groq: la llave vive solo en este navegador (fallback.js).
+const groqUI = mountGroqSettings($("#groq-settings"), { getLang: () => P.lang });
 
 function card(r) {
   const i = P.lang === "es" ? 0 : 1, t = T[P.lang];
@@ -33,6 +36,7 @@ function render() {
   $("#lang").textContent = P.lang === "es" ? "English" : "Español";
   $("#library").replaceChildren(...["course", "opportunity"].flatMap((k) => App.page.catalog(k).items).map(card));
   if (status) $("#status").textContent = t[status];
+  groqUI.refresh();
   const route = App.page.route;
   if (!route) return;
   const note = (title, text) => { const el = document.createElement("article"); el.className = "card"; const h = document.createElement("h3"); h.textContent = title; const p = document.createElement("p"); p.textContent = text; el.append(h, p); return el; };
@@ -82,6 +86,12 @@ try {
   const base = new URL("./", import.meta.url).href;
   const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: base + "runtime/sandbox-worker.js" });
   // Se revisa cada segundo: la llave puede guardarse o borrarse sin recargar.
+  installGroqFallback(engine, {
+    onAnswered: (model, backup) => {
+      const el = $("#fallback-status");
+      if (el && model) el.textContent = answeredText(model, backup, P.lang);
+    },
+  });
   const check = () => {
     status = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo") ? "key" : "ready";
     const text = T[P.lang][status];
