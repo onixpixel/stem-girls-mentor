@@ -155,7 +155,7 @@ img,svg,video{max-width:100%;height:auto}
           var f=new FormData(document.getElementById('profile'));
           localStorage.setItem('sgm-route-v1',JSON.stringify({v:1,resourceIds:[],
             titles:cards.map(function(c){var h=c.querySelector('h3');return h?h.textContent.trim():'';}).filter(Boolean),
-            project:'',weekPlan:'',
+            project:(/espacio|space|cohete|aero/i.test(String(f.get('interests')||'')+' '+String(f.get('goal')||''))?'Cohete de agua: con ayuda de una persona adulta, arma un cohete con una botella de plástico, lánzalo en un lugar abierto y anota qué tan alto llegó.':'Proyecto para practicar lo que te gusta: '+(f.get('interests')||'ciencia')+'. Haz algo pequeño cada semana y anota lo que aprendiste.'),weekPlan:'Cada semana: '+(Number(f.get('hoursPerWeek'))||3)+' horas. Un día miras una clase, otro día practicas tu proyecto, otro día juegas y pruebas ideas.',
             profile:{ageRange:f.get('ageRange')||'13-15',interests:String(f.get('interests')||'').slice(0,120),
               goal:String(f.get('goal')||'').slice(0,120),hoursPerWeek:Number(f.get('hoursPerWeek'))||3,lang:'es'}}));
         }catch(err){}
@@ -202,6 +202,11 @@ img,svg,video{max-width:100%;height:auto}
       if(/^Connected to (OpenRouter|Otari)\. Your new key is saved/.test(x)){
         if(seenReady){b.remove();return;}
         seenReady=true;b.textContent='¡Listo! Ya podemos hablar.';
+      } else if(/^(Planificadora|Planificador|Planner|Buscadora|Mentora|Agent|Agente)\b[^\n]{0,160}\b(finished|reviewing|reviewed)\b/i.test(x)){
+        b.textContent='¡Listo! Armé ideas para ti. Toca «Guardar mi ruta» para verlas abajo.';
+      } else if(/^[.…\s]+$/.test(x)&&document.querySelector('#ns-msgs .ns-msg.user')){
+        var bar=document.querySelector('.ns-inputbar');
+        if(!bar||bar.dataset.turnActive!=='true')b.textContent='¡Listo! Armé ideas para ti. Toca «Guardar mi ruta» para verlas abajo.';
       } else if(/^⚠️.*(has reached its limit|receiving too many requests|Provider returned error|HTTP 429|The AI provider)/.test(x)){
         b.textContent='Estoy cansada, espera un minuto y toca otra vez.';
         if(lastBot===b.textContent){b.remove();return;}
@@ -218,6 +223,6 @@ img,svg,video{max-width:100%;height:auto}
   },1000);
 })();
 </script>
-<script type="module" src="site.js?v=6"></script>
+<script type="module" src="site.js?v=7"></script>
 </body>
 </html>
