@@ -1,5 +1,5 @@
 // Reglas que el código responde sin usar el modelo de IA: edad e inscripciones.
-import { CATALOG, isOpen } from "./data/catalog.js?v=7";
+import { CATALOG, isOpen } from "./data/catalog.js?v=8";
 
 const NAMES = {
   "laboratoria": "laboratoria", "comexus": "comexus-stem", "fulbright": "comexus-stem", "posgrado stem": "comexus-stem",

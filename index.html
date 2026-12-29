@@ -214,7 +214,9 @@ img,svg,video{max-width:100%;height:auto}
       } else if(x.indexOf('Estoy cansada')===0){
         if(lastBot===x){b.remove();return;}
         lastBot=x;
-      } else if(/^⚠️?\s*(To start, (connect|add) an AI provider|Your API key is ready\. Select Save and start|This site needs a model name)/.test(x)){
+      } else if(/(^|\n)\s*To start, (connect|add) an AI provider\b/.test(x)){
+        b.textContent=document.querySelector('#ns-msgs .ns-msg.user')?'Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.':'Hola 💫 Cuéntame qué te gusta y te armo tu primera ruta. Si eres menor de 18, pide ayuda a una persona adulta de confianza.';
+      } else if(/(^|\n)\s*⚠️?\s*(Your API key is ready\. Select Save and start|This site needs a model name)/.test(x)){
         b.textContent='Falta un paso de una persona adulta: abrir «Para una persona adulta» abajo y tocar «Conectar gratis». Después hablamos.';
       }
     });
@@ -223,6 +225,6 @@ img,svg,video{max-width:100%;height:auto}
   },1000);
 })();
 </script>
-<script type="module" src="site.js?v=7"></script>
+<script type="module" src="site.js?v=8"></script>
 </body>
 </html>
